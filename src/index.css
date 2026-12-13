@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "IBM Plex Sans", "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+  --font-display: "IBM Plex Sans", "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+  --color-ink: #17324d;
+  --color-ink-soft: #49657d;
+  --color-paper: #f7f8f6;
+  --color-line: #dce4e8;
+  --color-mist: #edf3f6;
+  --color-signal: #1d8a78;
+  --color-cobalt: #2d6aa8;
+  --color-amber: #c8922d;
+  --color-alert: #c45a52;
+}
+
+:root {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background: var(--color-paper);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: var(--color-paper);
+}
+
+button, input, select {
+  font: inherit;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+::selection {
+  background: #c8dcec;
+  color: #17324d;
+}
