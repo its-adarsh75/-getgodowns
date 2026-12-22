@@ -5,6 +5,7 @@ import { api } from '../lib/api'
 import type { Tone } from '../types'
 
 export const LOGO = '/assets/getgodowns-logo.jpeg'
+export const LOGO_ICON = '/assets/getgodowns-icon.png'
 
 export function StatusPill({ tone, children, dot = true }: { tone: Tone; children: ReactNode; dot?: boolean }) {
   const styles: Record<Tone, string> = {

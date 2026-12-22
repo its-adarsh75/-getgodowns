@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
-import { ToastStack } from './components/ui'
+import { LOGO_ICON, ToastStack } from './components/ui'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { AdminPortal } from './pages/AdminPortal'
 import {
@@ -119,6 +119,7 @@ function AccessDeniedPage({
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#f7f8f6] px-4">
       <div className="max-w-md rounded-2xl border border-[#dce4e8] bg-white p-8 text-center shadow-sm">
+        <img src={LOGO_ICON} alt="GetGodowns" className="mx-auto mb-3 h-11 w-11 rounded-xl border border-[#dce4e8] bg-white object-contain p-1.5" />
         <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#c45a52]">403 · Access Restricted</div>
         <h1 className="mt-2 text-[22px] font-semibold text-[#17324d]">Portal Restricted</h1>
         <p className="mt-2 text-[13px] leading-6 text-[#74828c]">

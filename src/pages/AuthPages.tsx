@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Building2, CheckCircle2, Eye, EyeOff, KeyRound, Loader2, Shield, UserCheck, Users } from 'lucide-react'
-import { LOGO, StatusPill, TinyLabel } from '../components/ui'
+import { LOGO, LOGO_ICON, StatusPill, TinyLabel } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../lib/api'
 import type { UserRole } from '../types'
@@ -464,9 +464,12 @@ export function ForgotPasswordPage({ onNavigate }: { onNavigate: (path: string) 
   return (
     <div className="min-h-screen bg-[#f7f8f6] px-4 py-10">
       <div className="mx-auto max-w-md rounded-2xl border border-[#dce4e8] bg-white p-7 shadow-sm">
-        <button onClick={() => onNavigate('/login')} className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#49657d]">
-          <ArrowLeft size={14} /> Back to login
-        </button>
+        <div className="flex items-center justify-between">
+          <button onClick={() => onNavigate('/login')} className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#49657d]">
+            <ArrowLeft size={14} /> Back to login
+          </button>
+          <img src={LOGO_ICON} alt="GetGodowns" className="h-8 w-8 rounded-lg border border-[#dce4e8] bg-white object-contain p-1" />
+        </div>
         <div className="mt-5 flex h-10 w-10 items-center justify-center rounded-xl bg-[#e5eef7] text-[#285e8f]">
           <KeyRound size={18} />
         </div>
@@ -539,7 +542,10 @@ export function ResetPasswordPage({ token, onNavigate }: { token: string; onNavi
   return (
     <div className="min-h-screen bg-[#f7f8f6] px-4 py-10">
       <div className="mx-auto max-w-md rounded-2xl border border-[#dce4e8] bg-white p-7 shadow-sm">
-        <TinyLabel>Password Reset</TinyLabel>
+        <div className="mb-3 flex items-center justify-between">
+          <TinyLabel>Password Reset</TinyLabel>
+          <img src={LOGO_ICON} alt="GetGodowns" className="h-8 w-8 rounded-lg border border-[#dce4e8] bg-white object-contain p-1" />
+        </div>
         <h1 className="mt-1 text-[20px] font-semibold text-[#17324d]">Set a new password</h1>
         {error && <div className="mt-4 rounded-lg bg-[#f9e7e5] p-3 text-[12px] text-[#9e413b]">{error}</div>}
         <form onSubmit={submit} className="mt-5 space-y-4">

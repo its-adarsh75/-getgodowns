@@ -115,6 +115,8 @@ export function CustomerPortal({ onNavigate }: { onNavigate: (path: string) => v
 
   // Modals
   const [enquiryModal, setEnquiryModal] = useState<{ open: boolean; editing: CustomerEnquiry | null }>({ open: false, editing: null })
+  const [viewEnquiry, setViewEnquiry] = useState<CustomerEnquiry | null>(null)
+  const [viewVisit, setViewVisit] = useState<VisitRow | null>(null)
   const [matchesModal, setMatchesModal] = useState<{ open: boolean; enquiry: CustomerEnquiry | null; items: MatchItem[]; loading: boolean }>({ open: false, enquiry: null, items: [], loading: false })
   const [visitModal, setVisitModal] = useState<{ open: boolean; propertyId: string; propertyName: string; enquiryId?: string }>({ open: false, propertyId: '', propertyName: '' })
   const [cancelTarget, setCancelTarget] = useState<CustomerEnquiry | null>(null)
@@ -383,6 +385,9 @@ export function CustomerPortal({ onNavigate }: { onNavigate: (path: string) => v
                           {e.storage_requirements && <p className="mt-1 text-[11px] text-[#74828c]">Storage: {e.storage_requirements}</p>}
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
+                          <button onClick={() => setViewEnquiry(e)} className="inline-flex items-center gap-1 rounded-lg border border-[#dce4e8] px-3 py-2 text-[12px] font-semibold text-[#17324d] hover:bg-[#f7f8f6]">
+                            <Eye size={13} /> View
+                          </button>
                           <button onClick={() => openMatches(e)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#e4f3ee] px-3 py-2 text-[12px] font-semibold text-[#176b5a] hover:bg-[#d4ebe3]">
                             <Sparkles size={14} /> Matching Properties ({e.match_count})
                           </button>
@@ -471,6 +476,9 @@ export function CustomerPortal({ onNavigate }: { onNavigate: (path: string) => v
                           {v.notes && <p className="mt-1 text-[11px] text-[#74828c]">{v.notes}</p>}
                         </div>
                         <div className="flex gap-2">
+                          <button onClick={() => setViewVisit(v)} className="rounded-lg border border-[#cbd9e1] px-3 py-2 text-[12px] font-semibold text-[#285e8f]">
+                            Visit Details
+                          </button>
                           <button onClick={() => onNavigate(`/warehouses/${v.property_id}`)} className="rounded-lg border border-[#dce4e8] px-3 py-2 text-[12px] font-semibold text-[#49657d]">
                             View Property
                           </button>
@@ -596,6 +604,75 @@ export function CustomerPortal({ onNavigate }: { onNavigate: (path: string) => v
         onCancel={() => setCancelTarget(null)}
         onConfirm={confirmCancelEnquiry}
       />
+
+      {viewEnquiry && (
+        <Modal open onClose={() => setViewEnquiry(null)} title={`Enquiry Details · ${viewEnquiry.id}`} eyebrow={viewEnquiry.status} maxWidth="max-w-2xl">
+          <div className="grid gap-3 sm:grid-cols-2 text-[12px]">
+            {[
+              ['Company', viewEnquiry.company_name],
+              ['Contact Person', viewEnquiry.contact_person],
+              ['Phone', viewEnquiry.phone],
+              ['Email', viewEnquiry.email],
+              ['Required Location', viewEnquiry.required_location],
+              ['Preferred Micro-market', viewEnquiry.preferred_micro_market || 'Flexible'],
+              ['Required Area', `${viewEnquiry.required_area.toLocaleString('en-IN')} sq ft`],
+              ['Min / Max Area', `${viewEnquiry.min_area || '—'} / ${viewEnquiry.max_area || '—'} sq ft`],
+              ['Warehouse Type', viewEnquiry.warehouse_type],
+              ['Budget', viewEnquiry.budget_rent ? `₹${viewEnquiry.budget_rent} / sq ft` : 'Open'],
+              ['Clear Height', viewEnquiry.required_clear_height || 'Any'],
+              ['Dock Requirements', viewEnquiry.dock_requirements || 'Any'],
+              ['Expected Possession', viewEnquiry.expected_possession_date || 'Flexible'],
+              ['Assigned Advisor', viewEnquiry.assigned_team_name || 'Pending assignment'],
+            ].map(([label, val]) => (
+              <div key={String(label)} className="rounded-lg border border-[#edf1f2] bg-[#fafbfb] p-3">
+                <TinyLabel>{label}</TinyLabel>
+                <div className="mt-1 font-semibold text-[#17324d]">{val}</div>
+              </div>
+            ))}
+          </div>
+          {(viewEnquiry.storage_requirements || viewEnquiry.additional_requirements) && (
+            <div className="mt-4 rounded-xl border border-[#dce4e8] p-4 text-[12px] text-[#49657d]">
+              {viewEnquiry.storage_requirements && <div><strong>Storage:</strong> {viewEnquiry.storage_requirements}</div>}
+              {viewEnquiry.additional_requirements && <div className="mt-1"><strong>Notes:</strong> {viewEnquiry.additional_requirements}</div>}
+            </div>
+          )}
+          <div className="mt-5 flex justify-end gap-2">
+            <button onClick={() => setViewEnquiry(null)} className="rounded-lg border border-[#dce4e8] px-4 py-2 text-[12px] font-semibold">Close</button>
+            <button
+              onClick={() => {
+                const target = viewEnquiry
+                setViewEnquiry(null)
+                openMatches(target)
+              }}
+              className="rounded-lg bg-[#17324d] px-4 py-2 text-[12px] font-semibold text-white"
+            >
+              View Matching Properties
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {viewVisit && (
+        <Modal open onClose={() => setViewVisit(null)} title={`Site Visit · ${viewVisit.id}`} eyebrow={viewVisit.status}>
+          <div className="space-y-3 text-[12px]">
+            <div className="rounded-xl bg-[#f7f8f6] p-4">
+              <div className="font-semibold text-[15px] text-[#17324d]">{viewVisit.property_name} ({viewVisit.property_id})</div>
+              <div className="mt-1 text-[#74828c]">{viewVisit.micro_market || viewVisit.cluster}, {viewVisit.city}</div>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-lg border border-[#edf1f2] p-3"><TinyLabel>Date &amp; Time</TinyLabel><div className="mt-1 font-semibold">{viewVisit.scheduled_date} · {viewVisit.scheduled_time}</div></div>
+              <div className="rounded-lg border border-[#edf1f2] p-3"><TinyLabel>Visitor</TinyLabel><div className="mt-1 font-semibold">{viewVisit.visitor_name} ({viewVisit.visitor_phone})</div></div>
+              <div className="rounded-lg border border-[#edf1f2] p-3"><TinyLabel>Assigned Advisor</TinyLabel><div className="mt-1 font-semibold">{viewVisit.assigned_team_name || 'Ops Coordinator'}</div></div>
+              <div className="rounded-lg border border-[#edf1f2] p-3"><TinyLabel>Linked Enquiry</TinyLabel><div className="mt-1 font-semibold">{viewVisit.enquiry_id || 'Direct Visit'}</div></div>
+            </div>
+            {viewVisit.notes && <div className="rounded-lg border border-[#dce4e8] p-3 text-[#49657d]"><strong>Notes:</strong> {viewVisit.notes}</div>}
+            <div className="flex justify-end gap-2 pt-2">
+              <button onClick={() => setViewVisit(null)} className="rounded-lg border border-[#dce4e8] px-4 py-2 text-[12px] font-semibold">Close</button>
+              <button onClick={() => { setViewVisit(null); onNavigate(`/warehouses/${viewVisit.property_id}`) }} className="rounded-lg bg-[#17324d] px-4 py-2 text-[12px] font-semibold text-white">Open Property</button>
+            </div>
+          </div>
+        </Modal>
+      )}
 
       <ProfileSettingsModal open={profileOpen} onClose={() => setProfileOpen(false)} />
     </div>

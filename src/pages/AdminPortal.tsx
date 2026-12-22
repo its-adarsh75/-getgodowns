@@ -7,7 +7,7 @@ import {
   Trash2, UserPlus, UserRound, Users, X, XCircle,
 } from 'lucide-react'
 import {
-  ConfirmDialog, EmptyState, LOGO, Modal, NotificationBell, ProfileSettingsModal,
+  ConfirmDialog, EmptyState, LOGO, LOGO_ICON, Modal, NotificationBell, ProfileSettingsModal,
   ProgressBar, SkeletonCards, StatusPill, TinyLabel,
 } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
@@ -125,10 +125,12 @@ export function AdminPortal({
           <div className={`flex h-[76px] items-center ${sidebarOpen ? 'justify-between px-4' : 'justify-center'} border-b border-[#e5eaec]`}>
             {sidebarOpen ? (
               <button onClick={() => goTab('dashboard')} className="flex items-center">
-                <img src={LOGO} alt="GetGodowns" className="h-12 w-auto max-w-[176px] object-contain object-left" />
+                <img src={LOGO} alt="GetGodowns · Space Made Simple" className="h-10 w-auto max-w-[175px] object-contain object-left" />
               </button>
             ) : (
-              <button onClick={() => goTab('dashboard')} className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#17324d] text-[13px] font-bold text-white">GG</button>
+              <button onClick={() => goTab('dashboard')} title="GetGodowns" className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg border border-[#dce4e8] bg-white p-1">
+                <img src={LOGO_ICON} alt="GetGodowns" className="h-full w-full object-contain" />
+              </button>
             )}
             {sidebarOpen && (
               <button onClick={() => setSidebarOpen(false)} className="rounded-md p-1.5 text-[#83909a] hover:bg-[#edf3f6]">
@@ -1317,6 +1319,9 @@ function OwnersSection() {
   }[]>([])
   const [inviteOpen, setInviteOpen] = useState(false)
   const [addOwnerOpen, setAddOwnerOpen] = useState(false)
+  const [editOwnerTarget, setEditOwnerTarget] = useState<(typeof owners)[number] | null>(null)
+  const [viewOwnerTarget, setViewOwnerTarget] = useState<(typeof owners)[number] | null>(null)
+  const [ownerProperties, setOwnerProperties] = useState<AdminProperty[]>([])
   const [createdInviteLink, setCreatedInviteLink] = useState('')
   const [followUpTarget, setFollowUpTarget] = useState<(typeof owners)[number] | null>(null)
   const [followUpNote, setFollowUpNote] = useState('')
@@ -1488,7 +1493,23 @@ function OwnersSection() {
                 <div className="text-[11px] text-[#74828c]">{o.email} · {o.phone} · {o.city}</div>
                 {o.notes && <div className="mt-1 text-[11px] text-[#49657d]">Note: {o.notes}</div>}
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                <button
+                  onClick={async () => {
+                    setViewOwnerTarget(o)
+                    const pRes = await api.get<{ properties: AdminProperty[] }>('/api/admin/properties')
+                    setOwnerProperties(pRes.properties.filter((p) => p.owner_id === o.id))
+                  }}
+                  className="rounded-lg border border-[#dce4e8] px-3 py-1.5 text-[11px] font-semibold text-[#17324d]"
+                >
+                  View ({o.property_count})
+                </button>
+                <button
+                  onClick={() => setEditOwnerTarget(o)}
+                  className="rounded-lg border border-[#dce4e8] px-3 py-1.5 text-[11px] font-semibold text-[#49657d]"
+                >
+                  Edit
+                </button>
                 <button
                   onClick={() => {
                     setFollowUpTarget(o)
@@ -1497,7 +1518,7 @@ function OwnersSection() {
                   }}
                   className="rounded-lg border border-[#dce4e8] px-3 py-1.5 text-[11px] font-semibold text-[#49657d]"
                 >
-                  Record Follow-up
+                  Follow-up
                 </button>
                 <button onClick={() => toggleStatus(o)} className="rounded-lg border border-[#cbd9e1] px-3 py-1.5 text-[11px] font-semibold text-[#285e8f]">
                   {o.status === 'Inactive' ? 'Activate' : 'Deactivate'}
@@ -1567,6 +1588,73 @@ function OwnersSection() {
         </form>
       </Modal>
 
+      {/* Edit Owner Modal */}
+      {editOwnerTarget && (
+        <Modal open onClose={() => setEditOwnerTarget(null)} title={`Edit Owner · ${editOwnerTarget.name}`} eyebrow={editOwnerTarget.id}>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault()
+              const fd = new FormData(e.currentTarget)
+              await api.patch(`/api/admin/owners/${editOwnerTarget.id}`, {
+                name: fd.get('name'),
+                company: fd.get('company'),
+                email: fd.get('email'),
+                phone: fd.get('phone'),
+                city: fd.get('city'),
+              })
+              notify(`Updated owner ${editOwnerTarget.id}`)
+              setEditOwnerTarget(null)
+              await load()
+            }}
+            className="space-y-3"
+          >
+            <div className="grid gap-3 sm:grid-cols-2">
+              <input name="name" defaultValue={editOwnerTarget.name} required placeholder="Owner Name" className="rounded-lg border border-[#dce4e8] px-3 py-2 text-[12px]" />
+              <input name="company" defaultValue={editOwnerTarget.company} placeholder="Company" className="rounded-lg border border-[#dce4e8] px-3 py-2 text-[12px]" />
+              <input name="email" type="email" defaultValue={editOwnerTarget.email} required placeholder="Email" className="rounded-lg border border-[#dce4e8] px-3 py-2 text-[12px]" />
+              <input name="phone" defaultValue={editOwnerTarget.phone} placeholder="Phone" className="rounded-lg border border-[#dce4e8] px-3 py-2 text-[12px]" />
+              <input name="city" defaultValue={editOwnerTarget.city} placeholder="City" className="rounded-lg border border-[#dce4e8] px-3 py-2 text-[12px]" />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setEditOwnerTarget(null)} className="rounded-lg border border-[#dce4e8] px-4 py-2 text-[12px] font-semibold">Cancel</button>
+              <button type="submit" className="rounded-lg bg-[#17324d] px-4 py-2 text-[12px] font-semibold text-white">Save Changes</button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {/* View Owner & Properties Modal */}
+      {viewOwnerTarget && (
+        <Modal open onClose={() => setViewOwnerTarget(null)} title={`${viewOwnerTarget.name} · ${viewOwnerTarget.company}`} eyebrow={viewOwnerTarget.id} maxWidth="max-w-2xl">
+          <div className="space-y-4">
+            <div className="rounded-xl bg-[#f7f8f6] p-4 text-[12px]">
+              <div><strong>Email:</strong> {viewOwnerTarget.email} · <strong>Phone:</strong> {viewOwnerTarget.phone || 'N/A'}</div>
+              <div className="mt-1"><strong>City:</strong> {viewOwnerTarget.city} · <strong>Status:</strong> {viewOwnerTarget.status}</div>
+              {viewOwnerTarget.notes && <div className="mt-1 text-[#49657d]"><strong>Notes:</strong> {viewOwnerTarget.notes}</div>}
+            </div>
+            <TinyLabel>Owner Properties ({ownerProperties.length})</TinyLabel>
+            {ownerProperties.length === 0 ? (
+              <div className="text-[12px] text-[#74828c]">No properties linked to this owner yet.</div>
+            ) : (
+              <div className="space-y-2">
+                {ownerProperties.map((p) => (
+                  <div key={p.id} className="flex items-center justify-between rounded-lg border border-[#dce4e8] p-3 text-[12px]">
+                    <div>
+                      <div className="font-semibold text-[#17324d]">{p.id} · {p.name}</div>
+                      <div className="text-[11px] text-[#74828c]">{p.cluster} · {p.area.toLocaleString('en-IN')} sq ft · ₹{p.rent}/sq ft</div>
+                    </div>
+                    <div className="flex gap-1.5">
+                      <StatusPill tone={tierMeta[p.verification_tier]?.tone || 'slate'}>{p.verification_tier}</StatusPill>
+                      <StatusPill tone={p.approval_status === 'Approved' ? 'green' : 'amber'} dot={false}>{p.approval_status}</StatusPill>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </Modal>
+      )}
+
       {/* Follow-up Modal */}
       <Modal open={Boolean(followUpTarget)} onClose={() => setFollowUpTarget(null)} title={`Follow-up · ${followUpTarget?.name}`} eyebrow="Owner CRM">
         <div className="space-y-3">
@@ -1592,18 +1680,23 @@ function CustomersSection() {
   const { notify } = useAuth()
   const [customers, setCustomers] = useState<{ id: string; name: string; company: string; email: string; phone: string; city: string; assigned_team_id: string | null; assigned_team_name: string | null; enquiry_count: number; visit_count: number; notes: string }[]>([])
   const [visits, setVisits] = useState<{ id: string; property_id: string; property_name: string; visitor_name: string; visitor_phone: string; scheduled_date: string; scheduled_time: string; status: string; notes: string; assigned_team_name: string | null }[]>([])
+  const [properties, setProperties] = useState<{ id: string; name: string }[]>([])
   const [team, setTeam] = useState<{ id: string; name: string }[]>([])
+  const [editCust, setEditCust] = useState<(typeof customers)[number] | null>(null)
+  const [scheduleVisitOpen, setScheduleVisitOpen] = useState(false)
 
   const load = async () => {
     try {
-      const [cRes, vRes, oRes] = await Promise.all([
+      const [cRes, vRes, oRes, pRes] = await Promise.all([
         api.get<{ customers: typeof customers }>('/api/admin/customers'),
         api.get<{ visits: typeof visits }>('/api/admin/visits'),
         api.get<{ teamMembers: typeof team }>('/api/admin/overview'),
+        api.get<{ properties: typeof properties }>('/api/admin/properties'),
       ])
       setCustomers(cRes.customers)
       setVisits(vRes.visits)
       setTeam(oRes.teamMembers)
+      setProperties(pRes.properties)
     } catch {
       notify('Failed to load customers & visits', 'error')
     }
@@ -1643,22 +1736,30 @@ function CustomersSection() {
                 <div className="mt-1 text-[14px] font-semibold text-[#17324d]">{c.name} · {c.company}</div>
                 <div className="text-[11px] text-[#74828c]">{c.email} · {c.phone}</div>
               </div>
-              <select
-                value={c.assigned_team_id || ''}
-                onChange={(e) => assignCustomer(c.id, e.target.value)}
-                className="rounded-lg border border-[#dce4e8] bg-white px-3 py-2 text-[12px]"
-              >
-                <option value="">Assign Team Member...</option>
-                {team.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-              </select>
+              <div className="flex items-center gap-2">
+                <select
+                  value={c.assigned_team_id || ''}
+                  onChange={(e) => assignCustomer(c.id, e.target.value)}
+                  className="rounded-lg border border-[#dce4e8] bg-white px-3 py-2 text-[12px]"
+                >
+                  <option value="">Assign Team Member...</option>
+                  {team.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                </select>
+                <button onClick={() => setEditCust(c)} className="rounded-lg border border-[#dce4e8] px-3 py-2 text-[12px] font-semibold text-[#49657d]">
+                  Edit
+                </button>
+              </div>
             </div>
           ))}
         </div>
       </section>
 
       <section className="rounded-xl border border-[#dce4e8] bg-white">
-        <div className="border-b border-[#e8edef] px-5 py-4">
+        <div className="flex items-center justify-between border-b border-[#e8edef] px-5 py-4">
           <TinyLabel>Site Visits Queue ({visits.length})</TinyLabel>
+          <button onClick={() => setScheduleVisitOpen(true)} className="inline-flex items-center gap-1 rounded-lg bg-[#17324d] px-3 py-1.5 text-[11px] font-semibold text-white">
+            <Plus size={13} /> Schedule Site Visit
+          </button>
         </div>
         <div className="divide-y divide-[#edf1f2]">
           {visits.map((v) => (
@@ -1681,6 +1782,79 @@ function CustomersSection() {
           ))}
         </div>
       </section>
+
+      {editCust && (
+        <Modal open onClose={() => setEditCust(null)} title={`Edit Customer · ${editCust.name}`} eyebrow={editCust.id}>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault()
+              const fd = new FormData(e.currentTarget)
+              await api.patch(`/api/admin/customers/${editCust.id}`, {
+                name: fd.get('name'),
+                company: fd.get('company'),
+                phone: fd.get('phone'),
+                city: fd.get('city'),
+                notes: fd.get('notes'),
+              })
+              notify(`Updated customer ${editCust.id}`)
+              setEditCust(null)
+              await load()
+            }}
+            className="space-y-3"
+          >
+            <div className="grid gap-3 sm:grid-cols-2">
+              <input name="name" defaultValue={editCust.name} required placeholder="Name" className="rounded-lg border border-[#dce4e8] px-3 py-2 text-[12px]" />
+              <input name="company" defaultValue={editCust.company} placeholder="Company" className="rounded-lg border border-[#dce4e8] px-3 py-2 text-[12px]" />
+              <input name="phone" defaultValue={editCust.phone} placeholder="Phone" className="rounded-lg border border-[#dce4e8] px-3 py-2 text-[12px]" />
+              <input name="city" defaultValue={editCust.city} placeholder="City" className="rounded-lg border border-[#dce4e8] px-3 py-2 text-[12px]" />
+            </div>
+            <textarea name="notes" defaultValue={editCust.notes} rows={3} placeholder="Customer notes" className="w-full rounded-lg border border-[#dce4e8] px-3 py-2 text-[12px]" />
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setEditCust(null)} className="rounded-lg border border-[#dce4e8] px-4 py-2 text-[12px] font-semibold">Cancel</button>
+              <button type="submit" className="rounded-lg bg-[#17324d] px-4 py-2 text-[12px] font-semibold text-white">Save Changes</button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {scheduleVisitOpen && (
+        <Modal open onClose={() => setScheduleVisitOpen(false)} title="Schedule Site Visit" eyebrow="Admin Ops">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault()
+              const fd = new FormData(e.currentTarget)
+              await api.post('/api/admin/visits', {
+                propertyId: fd.get('propertyId'),
+                scheduledDate: fd.get('scheduledDate'),
+                scheduledTime: fd.get('scheduledTime'),
+                visitorName: fd.get('visitorName'),
+                visitorPhone: fd.get('visitorPhone'),
+                notes: fd.get('notes'),
+              })
+              notify('Site visit scheduled')
+              setScheduleVisitOpen(false)
+              await load()
+            }}
+            className="space-y-3"
+          >
+            <select name="propertyId" required className="w-full rounded-lg border border-[#dce4e8] px-3 py-2 text-[12px]">
+              <option value="">Select Property *</option>
+              {properties.map((p) => <option key={p.id} value={p.id}>{p.id} · {p.name}</option>)}
+            </select>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <input name="scheduledDate" type="date" required className="rounded-lg border border-[#dce4e8] px-3 py-2 text-[12px]" />
+              <input name="scheduledTime" type="time" defaultValue="11:00" className="rounded-lg border border-[#dce4e8] px-3 py-2 text-[12px]" />
+              <input name="visitorName" required placeholder="Visitor Name *" className="rounded-lg border border-[#dce4e8] px-3 py-2 text-[12px]" />
+              <input name="visitorPhone" placeholder="Visitor Phone" className="rounded-lg border border-[#dce4e8] px-3 py-2 text-[12px]" />
+            </div>
+            <textarea name="notes" rows={2} placeholder="Visit notes" className="w-full rounded-lg border border-[#dce4e8] px-3 py-2 text-[12px]" />
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setScheduleVisitOpen(false)} className="rounded-lg border border-[#dce4e8] px-4 py-2 text-[12px] font-semibold">Cancel</button>
+              <button type="submit" className="rounded-lg bg-[#1d8a78] px-4 py-2 text-[12px] font-semibold text-white">Schedule Visit</button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   )
 }
